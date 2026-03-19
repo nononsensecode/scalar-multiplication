@@ -1,75 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scalar Multiplication</title>
 <style>
-  canvas { display: block; width: 100%; border-radius: 12px; border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); }
-  .btn-row { display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
-  button { font-size: 13px; padding: 6px 18px; border-radius: 8px; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); cursor: pointer; transition: background .15s; font-family: inherit; }
-  button:hover { background: var(--color-background-secondary); }
-  button.primary { background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; }
-  .hint { font-size: 12px; color: var(--color-text-secondary); margin-left: auto; }
-  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-  .sp { background: var(--color-background-secondary); border-radius: 8px; padding: 10px 14px; }
-  .sp-title { font-size: 12px; font-weight: 500; margin-bottom: 8px; }
-  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-  .row label { font-size: 11px; color: var(--color-text-secondary); width: 38px; flex-shrink: 0; }
-  .row input { flex: 1; }
-  .row .v { font-size: 11px; font-weight: 500; min-width: 36px; text-align: right; color: var(--color-text-primary); }
-  .info-row { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
-  .chip { background: var(--color-background-secondary); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--color-text-secondary); }
-  .chip span { font-weight: 500; color: var(--color-text-primary); margin-left: 4px; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f8f7f4;
+    color: #2c2c2a;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 24px;
+    width: 100%;
+    max-width: 700px;
+  }
+
+  h1 {
+    font-size: 16px;
+    font-weight: 500;
+    color: #2c2c2a;
+    margin-bottom: 16px;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 10px;
+    border: 0.5px solid rgba(0,0,0,0.08);
+    background: #ffffff;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-size: 13px;
+    font-family: inherit;
+    padding: 7px 20px;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.2);
+    background: transparent;
+    color: #2c2c2a;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: #f1efe8; }
+  button.primary {
+    background: #e6f1fb;
+    color: #185fa5;
+    border-color: transparent;
+  }
+  button.primary:hover { background: #b5d4f4; }
+
+  .hint {
+    font-size: 12px;
+    color: #888780;
+    margin-left: auto;
+  }
+
+  .sliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .sp {
+    background: #f8f7f4;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .sp-title {
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .row label {
+    font-size: 11px;
+    color: #888780;
+    width: 38px;
+    flex-shrink: 0;
+  }
+
+  .row input[type=range] {
+    flex: 1;
+    accent-color: #378ADD;
+  }
+
+  .row .v {
+    font-size: 11px;
+    font-weight: 500;
+    min-width: 36px;
+    text-align: right;
+    color: #2c2c2a;
+  }
+
+  .note {
+    font-size: 11px;
+    color: #888780;
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  .info-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .chip {
+    background: #f8f7f4;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #5f5e5a;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .chip span {
+    font-weight: 500;
+    color: #2c2c2a;
+    margin-left: 4px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #5f5e5a;
+  }
+
+  .legend-line {
+    width: 28px;
+    height: 3px;
+    border-radius: 2px;
+  }
+
+  .legend-dashed {
+    width: 28px;
+    height: 0;
+    border-top: 2px dashed #378ADD;
+    opacity: 0.5;
+  }
+
+  @media (max-width: 480px) {
+    .sliders { grid-template-columns: 1fr; }
+    .card { padding: 16px; }
+    .info-row { flex-direction: column; }
+  }
 </style>
+</head>
+<body>
+<div class="card">
+  <h1>Scalar multiplication</h1>
 
-<canvas id="c"></canvas>
+  <canvas id="c"></canvas>
 
-<div class="btn-row">
-  <button class="primary" id="playBtn" onclick="playAnim()">Play animation</button>
-  <button onclick="resetAnim()">Reset</button>
-  <span class="hint" id="stateLabel">Press play to animate</span>
-</div>
-
-<div class="sliders">
-  <div class="sp">
-    <div class="sp-title" style="color:#185fa5">Vector v</div>
-    <div class="row"><label>Mag</label><input type="range" min="40" max="140" value="100" step="1" id="mv" oninput="onInput()"><span class="v" id="mvV">100</span></div>
-    <div class="row"><label>Angle</label><input type="range" min="0" max="359" value="35" step="1" id="av" oninput="onInput()"><span class="v" id="avV">35°</span></div>
+  <div class="btn-row">
+    <button class="primary" id="playBtn" onclick="playAnim()">Play animation</button>
+    <button onclick="resetAnim()">Reset</button>
+    <span class="hint" id="stateLabel">Press play to animate</span>
   </div>
-  <div class="sp">
-    <div class="sp-title" style="color:#993c1d">Scalar k</div>
-    <div class="row"><label>k</label><input type="range" min="-3" max="3" value="2" step="0.1" id="sk" oninput="onInput()"><span class="v" id="skV">2.0</span></div>
-    <div style="font-size:11px; color: var(--color-text-secondary); margin-top:6px; line-height:1.5;">
-      Negative k flips direction.<br>k = 0 collapses to a point.
+
+  <div class="sliders">
+    <div class="sp">
+      <div class="sp-title" style="color:#185fa5">Vector v</div>
+      <div class="row">
+        <label>Mag</label>
+        <input type="range" min="40" max="140" value="100" step="1" id="mv" oninput="onInput()">
+        <span class="v" id="mvV">100</span>
+      </div>
+      <div class="row">
+        <label>Angle</label>
+        <input type="range" min="0" max="359" value="35" step="1" id="av" oninput="onInput()">
+        <span class="v" id="avV">35°</span>
+      </div>
+    </div>
+    <div class="sp">
+      <div class="sp-title" style="color:#993c1d">Scalar k</div>
+      <div class="row">
+        <label>k</label>
+        <input type="range" min="-3" max="3" value="2" step="0.1" id="sk" oninput="onInput()">
+        <span class="v" id="skV">2.0</span>
+      </div>
+      <div class="note">
+        k &gt; 1 → stretches &nbsp;|&nbsp; 0 &lt; k &lt; 1 → shrinks<br>
+        k &lt; 0 → flips direction &nbsp;|&nbsp; k = 0 → zero vector
+      </div>
     </div>
   </div>
-</div>
 
-<div class="info-row">
-  <div class="chip">Original <span id="infoV">—</span></div>
-  <div class="chip">Scalar <span id="infoK">—</span></div>
-  <div class="chip">Result magnitude <span id="infoR">—</span></div>
+  <div class="info-row">
+    <div class="chip">Original magnitude <span id="infoV">100 u</span></div>
+    <div class="chip">Scalar k <span id="infoK">2.0</span></div>
+    <div class="chip">Result magnitude <span id="infoR">200.0 u</span></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dashed"></div> Original v</div>
+    <div class="legend-item"><div class="legend-line" style="background:#378ADD"></div> Vector v</div>
+    <div class="legend-item"><div class="legend-line" style="background:#1D9E75"></div> k·v (k &gt; 0)</div>
+    <div class="legend-item"><div class="legend-line" style="background:#D85A30"></div> k·v (k &lt; 0)</div>
+  </div>
 </div>
 
 <script>
 const cvs = document.getElementById('c');
 const ctx = cvs.getContext('2d');
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 
 const BLUE  = '#378ADD';
 const CORAL = '#D85A30';
 const TEAL  = '#1D9E75';
-const GRAY  = dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.13)';
-const GRID  = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
-const BG    = dark ? '#1a1a18' : '#ffffff';
-const MUTC  = dark ? '#737068' : '#9a9890';
+const GRID  = 'rgba(0,0,0,0.05)';
+const AXIS  = 'rgba(0,0,0,0.13)';
+const MUTC  = '#9a9890';
+const BG    = '#ffffff';
 
 let anim = 0, t = 0, raf = null;
 const DUR = 1800;
 
 function resize() {
-  const W = cvs.parentElement.clientWidth || 680;
-  cvs.width  = W;
-  cvs.height = Math.round(W * 0.56);
+  const W = cvs.parentElement.clientWidth - 48;
+  cvs.width  = Math.max(W, 300);
+  cvs.height = Math.round(cvs.width * 0.56);
 }
 
 function toRad(d) { return d * Math.PI / 180; }
-function ease(x) { return x < 0.5 ? 2*x*x : 1 - Math.pow(-2*x+2,2)/2; }
+function ease(x)  { return x < 0.5 ? 2*x*x : 1 - Math.pow(-2*x+2,2)/2; }
 
 function getP() {
   return {
@@ -84,37 +277,30 @@ function onInput() {
   document.getElementById('mvV').textContent = mv;
   document.getElementById('avV').textContent = av + '°';
   document.getElementById('skV').textContent = sk.toFixed(1);
-  updateInfo();
-  if (anim !== 1) { anim = 0; t = 0; draw(); }
-}
-
-function updateInfo() {
-  const { mv, av, sk } = getP();
   document.getElementById('infoV').textContent = mv + ' u';
   document.getElementById('infoK').textContent = sk.toFixed(1);
   document.getElementById('infoR').textContent = Math.abs(sk * mv).toFixed(1) + ' u';
+  if (anim !== 1) { anim = 0; t = 0; draw(); }
 }
 
 function drawArrow(x1, y1, x2, y2, color, width, alpha) {
   const dx = x2-x1, dy = y2-y1;
-  const len = Math.sqrt(dx*dx+dy*dy);
-  if (len < 1) {
-    ctx.save();
-    ctx.globalAlpha = alpha ?? 1;
-    ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(x1, y1, width*1.5, 0, 2*Math.PI); ctx.fill();
-    ctx.restore();
-    return;
-  }
+  const len = Math.sqrt(dx*dx + dy*dy);
   ctx.save();
   ctx.globalAlpha = alpha ?? 1;
+  if (len < 2) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x1, y1, width * 2, 0, 2*Math.PI); ctx.fill();
+    ctx.restore(); return;
+  }
   ctx.strokeStyle = color; ctx.fillStyle = color;
   ctx.lineWidth = width; ctx.lineCap = 'round';
+  ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
-  const ang = Math.atan2(dy,dx);
-  const hs = Math.max(width*4.5, 10);
+  const ang = Math.atan2(dy, dx);
+  const hs  = Math.max(width * 4.5, 10);
   ctx.beginPath();
-  ctx.moveTo(x2,y2);
+  ctx.moveTo(x2, y2);
   ctx.lineTo(x2 - hs*Math.cos(ang-0.42), y2 - hs*Math.sin(ang-0.42));
   ctx.lineTo(x2 - hs*Math.cos(ang+0.42), y2 - hs*Math.sin(ang+0.42));
   ctx.closePath(); ctx.fill();
@@ -125,94 +311,92 @@ function drawLabel(text, x, y, color, size, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha ?? 1;
   ctx.fillStyle = color;
-  ctx.font = `500 ${size||14}px sans-serif`;
+  ctx.font = `500 ${size||14}px 'Segoe UI', system-ui, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y);
   ctx.restore();
 }
 
-function drawDashedLine(x1,y1,x2,y2,color,alpha){
+function drawDashed(x1, y1, x2, y2, color, alpha) {
   ctx.save();
-  ctx.globalAlpha = alpha??0.4;
+  ctx.globalAlpha = alpha ?? 0.35;
   ctx.strokeStyle = color;
-  ctx.lineWidth = 1;
-  ctx.setLineDash([5,4]);
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
   ctx.restore();
 }
 
 function draw() {
   const W = cvs.width, H = cvs.height;
-  const ox = W*0.42, oy = H*0.54;
+  const ox = W * 0.42, oy = H * 0.54;
   const step = 40;
 
-  ctx.clearRect(0,0,W,H);
+  ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = BG;
-  ctx.beginPath(); ctx.roundRect(0,0,W,H,12); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(0,0,W,H,10); ctx.fill();
 
   // Grid
   ctx.strokeStyle = GRID; ctx.lineWidth = 0.5; ctx.setLineDash([]);
-  for(let x = ox%step; x<W; x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-  for(let y = oy%step; y<H; y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  for (let x = ox%step; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = oy%step; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
 
   // Axes
-  ctx.strokeStyle = GRAY; ctx.lineWidth = 1;
+  ctx.strokeStyle = AXIS; ctx.lineWidth = 1; ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(W,oy); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(ox,0); ctx.lineTo(ox,H); ctx.stroke();
-  ctx.fillStyle = MUTC; ctx.font='11px sans-serif';
-  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.fillStyle = MUTC; ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   ctx.fillText('x', W-6, oy-10);
-  ctx.textAlign='left';
+  ctx.textAlign = 'left';
   ctx.fillText('y', ox+6, 12);
 
   const { mv, av, sk } = getP();
   const rad = toRad(av);
-  const vx = Math.cos(rad)*mv, vy = -Math.sin(rad)*mv;
-  const rvx = vx*sk, rvy = vy*sk;
-
+  const vx  = Math.cos(rad) * mv;
+  const vy  = -Math.sin(rad) * mv;
   const lOff = 18;
-  const lx = -Math.sin(rad)*lOff, ly = -Math.cos(rad)*lOff;
+  const lx = -Math.sin(rad) * lOff;
+  const ly = -Math.cos(rad) * lOff;
 
+  // Idle: show original vector only
   if (anim === 0) {
-    // Show original vector only
     drawArrow(ox, oy, ox+vx, oy+vy, BLUE, 2.5);
     drawLabel('v', ox+vx*0.5+lx, oy+vy*0.5+ly, BLUE, 14);
     document.getElementById('stateLabel').textContent = 'Press play to animate';
     return;
   }
 
-  const te = ease(Math.min(t, 1));
-
-  // Current scaled factor: lerp from 1 to sk
+  const te   = ease(Math.min(t, 1));
   const curK = 1 + (sk - 1) * te;
   const curVx = vx * curK;
   const curVy = vy * curK;
 
-  // Ghost of original vector
-  drawDashedLine(ox, oy, ox+vx, oy+vy, BLUE, 0.3);
+  // Ghost dashed original
+  drawDashed(ox, oy, ox+vx, oy+vy, BLUE, 0.3);
 
-  // Animating result vector
+  // Result vector (animating)
   const resColor = Math.abs(curK) < 0.05 ? MUTC : (curK < 0 ? CORAL : TEAL);
   drawArrow(ox, oy, ox+curVx, oy+curVy, resColor, 3);
 
-  // Original vector (stays)
-  drawArrow(ox, oy, ox+vx, oy+vy, BLUE, 2, 0.55);
-  drawLabel('v', ox+vx*0.5+lx, oy+vy*0.5+ly, BLUE, 13, 0.6);
+  // Faint original
+  drawArrow(ox, oy, ox+vx, oy+vy, BLUE, 2, 0.45);
+  drawLabel('v', ox+vx*0.5+lx, oy+vy*0.5+ly, BLUE, 13, 0.5);
 
-  // Animated label
-  const kDisp = curK.toFixed(1);
-  const labelText = Math.abs(curK) < 0.05 ? '0' : `${kDisp}v`;
-  const resRad = curK >= 0 ? rad : rad + Math.PI;
-  const absLen = Math.abs(curVx*curVx + curVy*curVy) > 1 ? Math.sqrt(curVx*curVx+curVy*curVy) : 0;
+  // Result label
+  const absLen = Math.sqrt(curVx*curVx + curVy*curVy);
   if (absLen > 8) {
-    const llx = -Math.sin(resRad)*lOff, lly = -Math.cos(resRad)*lOff;
+    const resRad = curK >= 0 ? rad : rad + Math.PI;
+    const llx = -Math.sin(resRad) * lOff;
+    const lly = -Math.cos(resRad) * lOff;
+    const labelText = Math.abs(curK) < 0.05 ? '0' : curK.toFixed(1) + 'v';
     drawLabel(labelText, ox+curVx*0.5+llx, oy+curVy*0.5+lly, resColor, 14);
   }
 
-  // Flip indicator
+  // Flip note
   if (sk < 0 && te > 0.5) {
     const alpha = (te - 0.5) / 0.5;
-    drawLabel('direction flipped', ox + (vx + rvx)*0.5, oy + (vy + rvy)*0.5 - 22, CORAL, 11, alpha * 0.8);
+    drawLabel('direction flipped', ox + (vx + curVx)*0.3, oy + (vy + curVy)*0.3 - 22, CORAL, 11, alpha * 0.85);
   }
 
   if (anim === 2) {
@@ -253,3 +437,5 @@ window.addEventListener('resize', () => { resize(); draw(); });
 resize();
 onInput();
 </script>
+</body>
+</html>
