@@ -1,0 +1,256 @@
+
+<style>
+  canvas { display: block; width: 100%; border-radius: 12px; border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  button { font-size: 13px; padding: 6px 18px; border-radius: 8px; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); cursor: pointer; transition: background .15s; font-family: inherit; }
+  button:hover { background: var(--color-background-secondary); }
+  button.primary { background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; }
+  .hint { font-size: 12px; color: var(--color-text-secondary); margin-left: auto; }
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .sp { background: var(--color-background-secondary); border-radius: 8px; padding: 10px 14px; }
+  .sp-title { font-size: 12px; font-weight: 500; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .row label { font-size: 11px; color: var(--color-text-secondary); width: 38px; flex-shrink: 0; }
+  .row input { flex: 1; }
+  .row .v { font-size: 11px; font-weight: 500; min-width: 36px; text-align: right; color: var(--color-text-primary); }
+  .info-row { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+  .chip { background: var(--color-background-secondary); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--color-text-secondary); }
+  .chip span { font-weight: 500; color: var(--color-text-primary); margin-left: 4px; }
+</style>
+
+<canvas id="c"></canvas>
+
+<div class="btn-row">
+  <button class="primary" id="playBtn" onclick="playAnim()">Play animation</button>
+  <button onclick="resetAnim()">Reset</button>
+  <span class="hint" id="stateLabel">Press play to animate</span>
+</div>
+
+<div class="sliders">
+  <div class="sp">
+    <div class="sp-title" style="color:#185fa5">Vector v</div>
+    <div class="row"><label>Mag</label><input type="range" min="40" max="140" value="100" step="1" id="mv" oninput="onInput()"><span class="v" id="mvV">100</span></div>
+    <div class="row"><label>Angle</label><input type="range" min="0" max="359" value="35" step="1" id="av" oninput="onInput()"><span class="v" id="avV">35°</span></div>
+  </div>
+  <div class="sp">
+    <div class="sp-title" style="color:#993c1d">Scalar k</div>
+    <div class="row"><label>k</label><input type="range" min="-3" max="3" value="2" step="0.1" id="sk" oninput="onInput()"><span class="v" id="skV">2.0</span></div>
+    <div style="font-size:11px; color: var(--color-text-secondary); margin-top:6px; line-height:1.5;">
+      Negative k flips direction.<br>k = 0 collapses to a point.
+    </div>
+  </div>
+</div>
+
+<div class="info-row">
+  <div class="chip">Original <span id="infoV">—</span></div>
+  <div class="chip">Scalar <span id="infoK">—</span></div>
+  <div class="chip">Result magnitude <span id="infoR">—</span></div>
+</div>
+
+<script>
+const cvs = document.getElementById('c');
+const ctx = cvs.getContext('2d');
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+
+const BLUE  = '#378ADD';
+const CORAL = '#D85A30';
+const TEAL  = '#1D9E75';
+const GRAY  = dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.13)';
+const GRID  = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+const BG    = dark ? '#1a1a18' : '#ffffff';
+const MUTC  = dark ? '#737068' : '#9a9890';
+
+let anim = 0, t = 0, raf = null;
+const DUR = 1800;
+
+function resize() {
+  const W = cvs.parentElement.clientWidth || 680;
+  cvs.width  = W;
+  cvs.height = Math.round(W * 0.56);
+}
+
+function toRad(d) { return d * Math.PI / 180; }
+function ease(x) { return x < 0.5 ? 2*x*x : 1 - Math.pow(-2*x+2,2)/2; }
+
+function getP() {
+  return {
+    mv: +document.getElementById('mv').value,
+    av: +document.getElementById('av').value,
+    sk: +document.getElementById('sk').value,
+  };
+}
+
+function onInput() {
+  const { mv, av, sk } = getP();
+  document.getElementById('mvV').textContent = mv;
+  document.getElementById('avV').textContent = av + '°';
+  document.getElementById('skV').textContent = sk.toFixed(1);
+  updateInfo();
+  if (anim !== 1) { anim = 0; t = 0; draw(); }
+}
+
+function updateInfo() {
+  const { mv, av, sk } = getP();
+  document.getElementById('infoV').textContent = mv + ' u';
+  document.getElementById('infoK').textContent = sk.toFixed(1);
+  document.getElementById('infoR').textContent = Math.abs(sk * mv).toFixed(1) + ' u';
+}
+
+function drawArrow(x1, y1, x2, y2, color, width, alpha) {
+  const dx = x2-x1, dy = y2-y1;
+  const len = Math.sqrt(dx*dx+dy*dy);
+  if (len < 1) {
+    ctx.save();
+    ctx.globalAlpha = alpha ?? 1;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x1, y1, width*1.5, 0, 2*Math.PI); ctx.fill();
+    ctx.restore();
+    return;
+  }
+  ctx.save();
+  ctx.globalAlpha = alpha ?? 1;
+  ctx.strokeStyle = color; ctx.fillStyle = color;
+  ctx.lineWidth = width; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const ang = Math.atan2(dy,dx);
+  const hs = Math.max(width*4.5, 10);
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2 - hs*Math.cos(ang-0.42), y2 - hs*Math.sin(ang-0.42));
+  ctx.lineTo(x2 - hs*Math.cos(ang+0.42), y2 - hs*Math.sin(ang+0.42));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawLabel(text, x, y, color, size, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha ?? 1;
+  ctx.fillStyle = color;
+  ctx.font = `500 ${size||14}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function drawDashedLine(x1,y1,x2,y2,color,alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha??0.4;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([5,4]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.restore();
+}
+
+function draw() {
+  const W = cvs.width, H = cvs.height;
+  const ox = W*0.42, oy = H*0.54;
+  const step = 40;
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = BG;
+  ctx.beginPath(); ctx.roundRect(0,0,W,H,12); ctx.fill();
+
+  // Grid
+  ctx.strokeStyle = GRID; ctx.lineWidth = 0.5; ctx.setLineDash([]);
+  for(let x = ox%step; x<W; x+=step){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for(let y = oy%step; y<H; y+=step){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Axes
+  ctx.strokeStyle = GRAY; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(W,oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox,0); ctx.lineTo(ox,H); ctx.stroke();
+  ctx.fillStyle = MUTC; ctx.font='11px sans-serif';
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.fillText('x', W-6, oy-10);
+  ctx.textAlign='left';
+  ctx.fillText('y', ox+6, 12);
+
+  const { mv, av, sk } = getP();
+  const rad = toRad(av);
+  const vx = Math.cos(rad)*mv, vy = -Math.sin(rad)*mv;
+  const rvx = vx*sk, rvy = vy*sk;
+
+  const lOff = 18;
+  const lx = -Math.sin(rad)*lOff, ly = -Math.cos(rad)*lOff;
+
+  if (anim === 0) {
+    // Show original vector only
+    drawArrow(ox, oy, ox+vx, oy+vy, BLUE, 2.5);
+    drawLabel('v', ox+vx*0.5+lx, oy+vy*0.5+ly, BLUE, 14);
+    document.getElementById('stateLabel').textContent = 'Press play to animate';
+    return;
+  }
+
+  const te = ease(Math.min(t, 1));
+
+  // Current scaled factor: lerp from 1 to sk
+  const curK = 1 + (sk - 1) * te;
+  const curVx = vx * curK;
+  const curVy = vy * curK;
+
+  // Ghost of original vector
+  drawDashedLine(ox, oy, ox+vx, oy+vy, BLUE, 0.3);
+
+  // Animating result vector
+  const resColor = Math.abs(curK) < 0.05 ? MUTC : (curK < 0 ? CORAL : TEAL);
+  drawArrow(ox, oy, ox+curVx, oy+curVy, resColor, 3);
+
+  // Original vector (stays)
+  drawArrow(ox, oy, ox+vx, oy+vy, BLUE, 2, 0.55);
+  drawLabel('v', ox+vx*0.5+lx, oy+vy*0.5+ly, BLUE, 13, 0.6);
+
+  // Animated label
+  const kDisp = curK.toFixed(1);
+  const labelText = Math.abs(curK) < 0.05 ? '0' : `${kDisp}v`;
+  const resRad = curK >= 0 ? rad : rad + Math.PI;
+  const absLen = Math.abs(curVx*curVx + curVy*curVy) > 1 ? Math.sqrt(curVx*curVx+curVy*curVy) : 0;
+  if (absLen > 8) {
+    const llx = -Math.sin(resRad)*lOff, lly = -Math.cos(resRad)*lOff;
+    drawLabel(labelText, ox+curVx*0.5+llx, oy+curVy*0.5+lly, resColor, 14);
+  }
+
+  // Flip indicator
+  if (sk < 0 && te > 0.5) {
+    const alpha = (te - 0.5) / 0.5;
+    drawLabel('direction flipped', ox + (vx + rvx)*0.5, oy + (vy + rvy)*0.5 - 22, CORAL, 11, alpha * 0.8);
+  }
+
+  if (anim === 2) {
+    document.getElementById('stateLabel').textContent = 'Done — adjust sliders or replay';
+  }
+}
+
+function playAnim() {
+  if (anim === 1) return;
+  anim = 1; t = 0;
+  document.getElementById('playBtn').textContent = 'Playing…';
+  document.getElementById('stateLabel').textContent = '';
+  let start = null;
+  function step(ts) {
+    if (!start) start = ts;
+    t = Math.min((ts - start) / DUR, 1);
+    draw();
+    if (t < 1) {
+      raf = requestAnimationFrame(step);
+    } else {
+      anim = 2;
+      document.getElementById('playBtn').textContent = 'Replay';
+      draw();
+    }
+  }
+  if (raf) cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(step);
+}
+
+function resetAnim() {
+  if (raf) cancelAnimationFrame(raf);
+  anim = 0; t = 0;
+  document.getElementById('playBtn').textContent = 'Play animation';
+  draw();
+}
+
+window.addEventListener('resize', () => { resize(); draw(); });
+resize();
+onInput();
+</script>
